@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['full_name', 'email', 'password', 'date_of_birth'])]
+#[Fillable([
+    'full_name',
+    'email',
+    'password',
+    'date_of_birth',
+    'supabase_user_id',
+    'supabase_registration_id',
+    'supabase_synced_at',
+])]
 #[Hidden(['password'])]
 class Registration extends Model
 {
@@ -34,6 +42,8 @@ class Registration extends Model
             'date_of_birth' => 'date',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'supabase_registration_id' => 'integer',
+            'supabase_synced_at' => 'datetime',
         ];
     }
 }

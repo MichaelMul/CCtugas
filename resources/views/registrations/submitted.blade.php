@@ -19,6 +19,11 @@
         @else
             <p class="status-copy">Your registration details have been saved. If you have submitted the form, check your inbox for a confirmation email. If you need help, please contact the program team.</p>
         @endif
+        @if (session('supabase_sync_status'))
+            <p class="status-copy">A Supabase account and live registration record were created. <a href="{{ route('supabase.auth') }}">Sign in to view live updates</a>.</p>
+        @else
+            <p class="status-copy">The local registration was saved, but the Supabase sync was unavailable. The registration can still be processed through the existing email workflow.</p>
+        @endif
         <a class="status-action" href="{{ route('registrations.create') }}">Return to registration</a>
     </section>
 @endsection

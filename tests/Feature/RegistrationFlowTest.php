@@ -3,11 +3,14 @@
 use App\Mail\RegistrationConfirmationMail;
 use App\Mail\RegistrationNotificationMail;
 use App\Models\Registration;
+use App\Services\SupabaseRegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\Mailer\Exception\TransportException;
+
+use function Pest\Laravel\mock;
 
 uses(RefreshDatabase::class);
 
@@ -59,6 +62,30 @@ it('stores a normalized registration with a hashed password and sends the requir
         return $mail->hasTo($registration->email)
             && isset($query['signature'], $query['expires'])
             && abs((int) $query['expires'] - now()->addDays(7)->timestamp) <= 2;
+    });
+
+    it('stores Supabase identifiers when a registration sync succeeds', function () {
+        Mail::fake();
+        config(['services.registration_notify_emails' => []]);
+
+        $supabase = mock(SupabaseRegistrationService::class);
+        $supabase->shouldReceive('syncRegistration')
+            ->once()
+            ->andReturn([
+                'user_id' => '123e4567-e89b-12d3-a456-426614174000',
+                'registration_id' => 42,
+            ]);
+        app()->instance(SupabaseRegistrationService::class, $supabase);
+
+        $this->post(route('registrations.store'), registrationPayload())
+            ->assertRedirect(route('registrations.submitted'))
+            ->assertSessionHas('supabase_sync_status', true);
+
+        $registration = Registration::query()->sole();
+
+        expect($registration->supabase_user_id)->toBe('123e4567-e89b-12d3-a456-426614174000')
+            ->and($registration->supabase_registration_id)->toBe(42)
+            ->and($registration->supabase_synced_at)->not->toBeNull();
     });
     Mail::assertSent(RegistrationNotificationMail::class, fn (RegistrationNotificationMail $mail): bool => $mail->hasTo('elizabeth.nathania@ciputra.ac.id'));
     Mail::assertSent(RegistrationNotificationMail::class, fn (RegistrationNotificationMail $mail): bool => $mail->hasTo('haning.kumbara@ciputra.ac.id'));

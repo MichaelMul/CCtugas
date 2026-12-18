@@ -40,4 +40,10 @@ return [
         explode(',', (string) env('REGISTRATION_NOTIFY_EMAILS', 'elizabeth.nathania@ciputra.ac.id,haning.kumbara@ciputra.ac.id')),
     ))),
 
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
+        'auth_email_confirm' => (bool) env('SUPABASE_AUTH_EMAIL_CONFIRM', true),
+    ],
+
 ];

@@ -19,7 +19,10 @@
                 </span>
                 <span class="brand-name">Cloud Computing 2025</span>
             </a>
-            <span class="header-label">Student Registration Portal</span>
+            <div class="header-actions">
+                <a class="header-link" href="{{ route('supabase.auth') }}">Supabase account</a>
+                <span class="header-label">Student Registration Portal</span>
+            </div>
         </header>
 
         <main class="main-content grid grid-cols-1 items-center">

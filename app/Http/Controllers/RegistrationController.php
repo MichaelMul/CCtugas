@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRegistrationRequest;
 use App\Models\Registration;
 use App\Services\RegistrationMailService;
+use App\Services\SupabaseRegistrationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,6 +23,7 @@ class RegistrationController extends Controller
     public function store(
         StoreRegistrationRequest $request,
         RegistrationMailService $mailService,
+        SupabaseRegistrationService $supabaseService,
     ): RedirectResponse {
         $validated = $request->validated();
         $registration = Registration::create([
@@ -30,6 +32,19 @@ class RegistrationController extends Controller
             'password' => Hash::make($validated['password']),
             'date_of_birth' => $validated['date_of_birth'],
         ]);
+
+        $supabaseSync = $supabaseService->syncRegistration(
+            $registration,
+            $validated['password'],
+        );
+
+        if ($supabaseSync !== null) {
+            $registration->forceFill([
+                'supabase_user_id' => $supabaseSync['user_id'],
+                'supabase_registration_id' => $supabaseSync['registration_id'],
+                'supabase_synced_at' => now(),
+            ])->save();
+        }
 
         $confirmationUrl = URL::temporarySignedRoute(
             'registrations.verify',
@@ -40,7 +55,8 @@ class RegistrationController extends Controller
 
         return redirect()
             ->route('registrations.submitted')
-            ->with('registration_confirmation_delivered', $emailsDelivered);
+            ->with('registration_confirmation_delivered', $emailsDelivered)
+            ->with('supabase_sync_status', $supabaseSync !== null);
     }
 
     public function submitted(): View
@@ -48,8 +64,11 @@ class RegistrationController extends Controller
         return view('registrations.submitted');
     }
 
-    public function verify(Request $request, Registration $registration): View|Response
-    {
+    public function verify(
+        Request $request,
+        Registration $registration,
+        SupabaseRegistrationService $supabaseService,
+    ): View|Response {
         if (! $request->hasValidSignature()) {
             return response()->view('registrations.invalid', status: 403);
         }
@@ -60,6 +79,8 @@ class RegistrationController extends Controller
                 'email_verified_at' => now(),
             ])->save();
         }
+
+        $supabaseService->updateRegistrationStatus($registration);
 
         return view('registrations.verified');
     }
